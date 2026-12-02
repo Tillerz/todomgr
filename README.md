@@ -275,6 +275,7 @@ Call Anna #work @anna !high due:fri at:14:00 ~30m
 | `#tag` `@person` | tags and people |
 | `!low` `!med` `!high` `!urgent` | priority |
 | `due:today` `due:tomorrow` `due:fri` `due:+3d` `due:2026-12-24` | deadline |
+| `start:mon` `start:+3d` `start:2026-12-01` | start day of a todo: the pace and the forecast count from it (not after the deadline) |
 | `at:19:00` | time of day |
 | `repeat:daily` `repeat:weekly` `repeat:monthly` `repeat:yearly`, `repeat:2w` (every 2 weeks), `repeat:m:1fr,3fr` (1st and 3rd Friday), `repeat:2m:1fr` (1st Friday of every 2nd month), `repeat:3d+` (3 days after it is done) | recurrence |
 | `~30m` `~2h` (a number alone means minutes) | time estimate |
@@ -398,7 +399,7 @@ Under ⋯ at the top right (and in the command palette):
 | Export | For | Contents |
 |---|---|---|
 | **JSON** | backup and moving to another computer | everything, including the activity log; can be imported again |
-| **CSV** | Excel, LibreOffice, Google Sheets | one row per entry (including finished ones): id, parent id, path, name, type, status, priority, progress, deadline, reminder, end, repeat, tags, people, location, URL, estimate and tracked minutes, created / updated / closed time, notes. UTF-8 with a byte order mark, so umlauts open correctly; text that starts with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet never runs it as a formula. |
+| **CSV** | Excel, LibreOffice, Google Sheets | one row per entry (including finished ones): id, parent id, path, name, type, status, priority, progress, deadline, start, reminder, end, repeat, tags, people, location, URL, estimate and tracked minutes, created / updated / closed time, notes. UTF-8 with a byte order mark, so umlauts open correctly; text that starts with `=`, `+`, `-` or `@` is prefixed with `'` so a spreadsheet never runs it as a formula. |
 | **Calendar (.ics)** | Outlook, Google / Apple Calendar, Thunderbird, task apps | open entries that have a date: **reminders** become events (with their repeat rule and alarms: early warning and at the time); todos, ideas and projects with a deadline or reminder time become **tasks** (due date, status, priority, tags, notes, link, alarm). Times are "floating", so a calendar shows the same clock time as the app. |
 | **Markdown outline** | notes, wikis | the tree as a nested checklist |
 

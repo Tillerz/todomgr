@@ -645,7 +645,7 @@ func (t *Tx) logTime(id string, secs float64) (Node, error) {
 // ---------------------------------------------------------------- quick add
 
 var (
-	reQuickTok  = regexp.MustCompile(`(^|\s)(due:|at:|repeat:|[#@!~])(\S+)`)
+	reQuickTok  = regexp.MustCompile(`(^|\s)(due:|start:|at:|repeat:|[#@!~])(\S+)`)
 	reQuickKind = regexp.MustCompile(`(?i)^(?:([tipr]):|\?)\s*`)
 	reHM        = regexp.MustCompile(`^\d{1,2}:\d{2}$`)
 	reEst       = regexp.MustCompile(`^(\d+)(m|h)?$`)
@@ -690,13 +690,13 @@ func parseWhenWord(v string, now time.Time) string {
 
 // parseQuick understands the same syntax as the UI's quick-add field:
 //
-//	[t: | i: | ? | p: | r:] Name #tag @person !high due:fri at:19:00 repeat:weekly ~30m
+//	[t: | i: | ? | p: | r:] Name #tag @person !high due:fri start:mon at:19:00 repeat:weekly ~30m
 //
 // t: todo (the default), i: or ? idea, p: project, r: reminder.
 func parseQuick(text string, now time.Time) (string, map[string]any) {
 	f := map[string]any{}
 	var tags, people []string
-	var date, tm string
+	var date, tm, start, startRaw string
 	if m := reQuickKind.FindStringSubmatch(text); m != nil {
 		switch strings.ToLower(m[1]) {
 		case "r":
@@ -739,6 +739,12 @@ func parseQuick(text string, now time.Time) (string, map[string]any) {
 		case "due:":
 			if w := parseWhenWord(v, now); w != "" {
 				date = w
+			} else {
+				keep = true
+			}
+		case "start:":
+			if w := parseWhenWord(v, now); w != "" {
+				start, startRaw = w, v
 			} else {
 				keep = true
 			}
@@ -802,6 +808,14 @@ func parseQuick(text string, now time.Time) (string, map[string]any) {
 			f["deadline"] = date + "T" + tm
 		} else {
 			f["deadline"] = date
+		}
+	}
+	if start != "" {
+		// the start counts for todos, and not after the deadline; else the word stays in the name
+		if dl, _ := f["deadline"].(string); f["kind"] != nil || (len(dl) >= 10 && dl[:10] < start) {
+			name = strings.TrimSpace(name + " start:" + startRaw)
+		} else {
+			f["start"] = start
 		}
 	}
 	return name, f

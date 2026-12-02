@@ -62,6 +62,10 @@ check('Next 7 days: a todo with a start shows only from its start day on',()=>{
   try{goal.deadline=addDays(30);goal.status='open';goal.start=addDays(3);const on=weekDays().map(d=>d.items.some(([,n])=>n.id===goal.id));
     return on.join()==='false,false,true,true,true,true,true'?'':'days with the goal: '+on.join()}
   finally{goal.deadline=old.d;goal.status=old.st;if(old.s===undefined)delete goal.start;else goal.start=old.s}});
+check('quick add: start: sets the start day, next to due:',()=>{const q=parseQuick('Write start:+3d due:+10d #wa');
+  return q.name==='Write'&&q.props.start===addDays(3)&&q.props.deadline===addDays(10)&&!('startRaw' in q.props)?'':JSON.stringify(q)});
+check('quick add: a start after the deadline, or on an idea, stays in the name',()=>{const a=parseQuick('Write due:+3d start:+5d'),b=parseQuick('? Podcast start:+3d'),c=parseQuick('Write start:never');
+  return a.name==='Write start:+5d'&&!a.props.start&&b.name==='Podcast start:+3d'&&!b.props.start&&c.name==='Write start:never'&&!c.props.start?'':JSON.stringify([a,b,c])});
 check('detail: a todo with a progress count has a Start field, and it keeps the value',()=>{
   if(!goal)return'no writing goal in the demo data';const old=goal.start;
   try{goal.start=addDays(2);ui.panel=true;ui.sel=goal.id;ui.prevFor=null;renderDetail();const h=el('#detail').innerHTML;

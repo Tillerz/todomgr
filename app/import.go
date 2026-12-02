@@ -770,6 +770,7 @@ var csvAliases = map[string][]string{
 	"name":     {"name", "title", "task", "task_name", "summary", "subject", "content", "todo", "item"},
 	"notes":    {"notes", "note", "description", "details", "comment", "comments", "body"},
 	"deadline": {"deadline", "due", "due_date", "duedate", "date"},
+	"start":    {"start", "start_date", "startdate"},
 	"end":      {"end", "end_date", "ends", "end_time"},
 	"reminder": {"reminder", "remind", "reminder_date", "alarm"},
 	"tags":     {"tags", "tag", "labels", "label", "categories", "category"},
@@ -995,6 +996,14 @@ func parseCSVImport(data []byte, loc *time.Location, now time.Time) (impResult, 
 				it.note("End: %s", v)
 			}
 			end = ""
+		}
+		if v := get("start"); v != "" && kind != "reminder" { // the day a todo begins to count; not after its deadline
+			dl, _ := it.f["deadline"].(string)
+			if w, ok := csvWhen(v, loc); ok && (dl == "" || dl[:10] >= w[:10]) {
+				it.f["start"] = w[:10]
+			} else {
+				it.note("Start: %s", v)
+			}
 		}
 		if v := get("reminder"); v != "" {
 			w, ok := csvWhen(v, loc)

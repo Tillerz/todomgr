@@ -57,7 +57,7 @@ func csvText(s string) string {
 }
 
 var csvHeader = []string{"id", "parent_id", "path", "name", "type", "status", "priority", "progress_percent", "progress_done", "progress_total", "progress_unit",
-	"deadline", "reminder", "end", "repeat", "tags", "people", "location", "url", "estimate_min", "tracked_min", "created", "updated", "closed", "notes"}
+	"deadline", "start", "reminder", "end", "repeat", "tags", "people", "location", "url", "estimate_min", "tracked_min", "created", "updated", "closed", "notes"}
 
 func (s *Store) ExportCSV(includeClosed bool) []byte {
 	s.mu.RLock()
@@ -93,7 +93,7 @@ func (s *Store) ExportCSV(includeClosed bool) []byte {
 		_ = w.Write([]string{
 			n.S("id"), parent, csvText(s.db.path(n)), csvText(n.S("name")), n.S("kind"), n.S("status"), prioNames[prio],
 			strconv.Itoa(int(s.db.frac(n)*100 + 0.5)), prog[0], prog[1], prog[2],
-			n.S("deadline"), n.S("reminder"), n.S("end"), recurCSV(n.S("recur")),
+			n.S("deadline"), n.S("start"), n.S("reminder"), n.S("end"), recurCSV(n.S("recur")),
 			csvText(strings.Join(strs(n["tags"]), ", ")), csvText(strings.Join(strs(n["people"]), ", ")),
 			csvText(n.S("location")), csvText(n.S("url")),
 			num0(n.N("est")), num0(round2(secs / 60)),

@@ -954,16 +954,19 @@ function parseQuick(txt){const o={tags:[],people:[]},k=txt.match(/^(?:([tipr]):|
   if(k){txt=txt.slice(k[0].length);const c=(k[1]||'i').toLowerCase();
     if(c==='r'){o.kind='reminder';o.status='set';o.lead=15}else if(c==='i'){o.kind='idea';o.status='raw'}else if(c==='p'){o.kind='project';o.status='planning'}}
   const PR={low:1,l:1,med:2,medium:2,m:2,high:3,h:3,urgent:4,u:4,'1':1,'2':2,'3':3,'4':4};
-  txt=txt.replace(/(^|\s)(due:|at:|repeat:|[#@!~])(\S+)/g,(m,sp,k,v)=>{
+  txt=txt.replace(/(^|\s)(due:|start:|at:|repeat:|[#@!~])(\S+)/g,(m,sp,k,v)=>{
     if(k==='#')o.tags.push(v);else if(k==='@')o.people.push(v);else if(k==='!'&&PR[v.toLowerCase()])o.prio=PR[v.toLowerCase()];
     else if(k==='~'){const mm=v.match(/^(\d+)(m|h)?$/);if(mm)o.est=+mm[1]*(mm[2]==='h'?60:1)}
     else if(k==='due:'){const w=parseWhen(v);if(w)o.deadline=w}
+    else if(k==='start:'){const w=parseWhen(v);if(w){o.start=w;o.startRaw=v}else return m}
     else if(k==='at:'){if(/^\d{1,2}:\d{2}$/.test(v))o.time=v.padStart(5,'0')}
     else if(k==='repeat:'){const r=normRecur(v);if(r)o.recur=r;else return m}else return m;return sp});
   if(o.kind==='reminder'){let d=o.deadline;const tm=o.time;delete o.deadline;delete o.time;
     if(!d&&!tm)o.reminder=defaultRemTime();else{if(!d){d=addDays(0);if(tm&&pd(d+'T'+tm)<=new Date())d=addDays(1)}o.reminder=tm?d+'T'+tm:d}}
   else if(o.time){let d=o.deadline;if(!d){d=addDays(0);if(pd(d+'T'+o.time)<=new Date())d=addDays(1)}// a time alone: today, or tomorrow when it has passed
     o.deadline=d+'T'+o.time;delete o.time}
+  if(o.start){const dl=o.deadline||'';// counts for todos, and not after the deadline; else the word stays in the name
+    if(o.kind&&o.kind!=='todo'||dl&&dl.slice(0,10)<o.start){txt+=' start:'+o.startRaw;delete o.start}delete o.startRaw}
   return{name:txt.replace(/\s+/g,' ').trim(),props:o}}
 
 /* Quick add in normal words, without AI (English and German): a few rules turn day and time words into
@@ -2337,7 +2340,7 @@ function quickAdd(line,notes='',typed=null){const{name,props}=parseQuick(line);i
   toast((pr?'New project: ':`Added to ${to?'“'+to.name+'”':'Inbox'}: `)+name+(read?' · '+read:''),typed!==null&&read?{action:{label:'Keep as typed',fn:()=>{undo();quickAdd(typed)}},ms:9000}:qTo?{action:{label:'Show',fn:()=>reveal(n.id)}}:undefined);
   return n}
 const whenTxt=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+(s.includes('T')?' '+s.split('T')[1]:''):''};
-function quickRead(n){const p=[];if(n.kind!=='todo')p.push(KL[n.kind]||n.kind);const w=n.reminder||n.deadline;if(w)p.push(whenTxt(w));
+function quickRead(n){const p=[];if(n.kind!=='todo')p.push(KL[n.kind]||n.kind);const w=n.reminder||n.deadline;if(w)p.push(whenTxt(w));if(n.start)p.push('from '+whenTxt(n.start));
   if(n.people.length)p.push(n.people.map(x=>'@'+x).join(' '));if(n.prio)p.push(PRIO[n.prio]);return p.join(', ')}
 const KL={todo:'Todo',idea:'Idea',project:'Project',reminder:'Reminder'};
 // the AI turns the text into a Quick add line (ai.go); the preview shows what the app reads from it
@@ -2349,7 +2352,7 @@ async function aiQuick(text){const typed=text.trim();
 <div id="aqPrev" class="aqprev"></div>${notes?`<label class="field" style="margin-top:8px"><span>Notes <small style="color:var(--muted)">(the whole text, as dropped)</small></span><textarea id="aqNotes" rows="5">${esc(notes)}</textarea></label>`:''}
 <div style="display:flex;gap:8px;margin-top:12px"><span class="sp" style="flex:1"></span><button class="btn" data-aqno>Cancel</button><button class="btn" data-aqtyped data-tip="Add it without the AI, as the text was typed">Add as typed</button><button class="btn pri" data-aqadd>Add</button></div>`,{kind:'aiquick'});
   const prev=()=>{const{name,props:o}=parseQuick($('#aqLine').value),w=o.reminder||o.deadline,row=(k,v)=>v?`<b>${k}</b><span>${esc(v)}</span>`:'';
-    $('#aqPrev').innerHTML=row('Name',name||'(missing)')+row('Type',KL[o.kind||'todo'])+row('When',w&&whenTxt(w))+row('People',o.people.join(', '))+row('Tags',o.tags.map(t=>'#'+t).join(' '))
+    $('#aqPrev').innerHTML=row('Name',name||'(missing)')+row('Type',KL[o.kind||'todo'])+row('When',w&&whenTxt(w))+row('Start',o.start&&whenTxt(o.start))+row('People',o.people.join(', '))+row('Tags',o.tags.map(t=>'#'+t).join(' '))
       +row('Priority',o.prio&&PRIO[o.prio])+row('Estimate',o.est&&fmtDur(o.est*60))+row('Repeats',o.recur)};
   $('#aqLine').oninput=prev;prev();$('#modal [data-aqno]').onclick=closeModal;
   $('#modal [data-aqadd]').onclick=()=>{const line=$('#aqLine').value,notes=$('#aqNotes')?.value||'';if(!parseQuick(line).name)return toast('The line needs a name');closeModal();quickAdd(line,notes,typed)};
