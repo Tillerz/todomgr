@@ -372,7 +372,7 @@ func runCLI(cmd string, args []string) error {
 		if p := str(n["path"]); p != "" {
 			fmt.Println("  in:       ", p)
 		}
-		for _, k := range []string{"deadline", "reminder", "url", "location", "recur", "notes"} {
+		for _, k := range []string{"deadline", "start", "reminder", "url", "location", "recur", "notes"} {
 			if v := str(n[k]); v != "" {
 				fmt.Printf("  %-9s %s\n", k+":", strings.ReplaceAll(v, "\n", "\n             "))
 			}
@@ -416,7 +416,7 @@ func runCLI(cmd string, args []string) error {
 			}
 		}
 	case "set":
-		if err := need(2, "set ID key=value ...   (keys: name kind status prio tags people deadline reminder url location notes recur est lead deps progress)"); err != nil {
+		if err := need(2, "set ID key=value ...   (keys: name kind status prio tags people deadline start reminder url location notes recur est lead deps progress)"); err != nil {
 			return err
 		}
 		f := map[string]any{}
@@ -665,7 +665,7 @@ Commands (talk to the running app):
        [--parent ID] [--overdue] [--all] [--trashed] [--limit N]
   tree [ID] [--depth N]       outline        show ID      details
   done ID...   reopen ID...   status ID STATUS
-  set ID key=value ...        keys: name kind status prio tags people deadline reminder
+  set ID key=value ...        keys: name kind status prio tags people deadline start reminder
                               url location notes recur est lead deps progress (60% | 450/1200:words)
   mv ID --to PARENT|root [--index N]       rm ID...  (trash)     restore ID
   log ID 45m                  add tracked time (45m, 1h30m, 90)

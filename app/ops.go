@@ -59,7 +59,9 @@ func normURL(v string) string {
 	return ""
 }
 
-var fieldOrder = []string{"kind", "name", "color", "icon", "prio", "tags", "people", "location", "deadline", "reminder", "end",
+var reDay = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
+var fieldOrder = []string{"kind", "name", "color", "icon", "prio", "tags", "people", "location", "deadline", "start", "reminder", "end",
 	"deps", "notes", "notesFormat", "links", "url", "webhook", "prog", "recur", "after", "est", "lead", "discord", "free", "ongoing", "stages", "stage", "collapsed", "pic", "status"}
 
 func (t *Tx) applyFields(n Node, f map[string]any, creating bool) error {
@@ -84,6 +86,9 @@ func (t *Tx) applyFields(n Node, f map[string]any, creating bool) error {
 		if err := t.setField(n, k, v, creating); err != nil {
 			return fmt.Errorf("%s: %w", k, err)
 		}
+	}
+	if st, dl := n.S("start"), n.S("deadline"); st != "" && len(dl) >= 10 && dl[:10] < st {
+		return errors.New("the deadline must not be before the start")
 	}
 	if n.S("kind") == "reminder" && (n.S("reminder") != oldRem || n.S("end") != oldEnd) {
 		t.afterFollow(n, oldRem)
@@ -220,6 +225,15 @@ func (t *Tx) setField(n Node, k string, v any, creating bool) error {
 		s, _ := v.(string)
 		if s != "markdown" && s != "bbcode" {
 			return errors.New("must be markdown or bbcode")
+		}
+		n[k] = s
+	case "start": // a todo with a deadline and a progress count: the pace and the forecast count from this day
+		s, ok := v.(string)
+		if !ok || (s != "" && !reDay.MatchString(s)) {
+			return errors.New("must be empty or YYYY-MM-DD")
+		}
+		if _, err := time.ParseInLocation("2006-01-02", s, t.loc); s != "" && err != nil {
+			return errors.New("must be empty or YYYY-MM-DD")
 		}
 		n[k] = s
 	case "deadline", "reminder":

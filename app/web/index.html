@@ -1159,6 +1159,7 @@ ${opt('Picture',n.pic,`<label class="field" style="margin-top:10px"><span>Pictur
 ${n.pic?`<div class="picbig">${picSVG(n,'l')}<small>${esc(picProg(n).txt)} · ${Math.round(picProg(n).f*100)}%</small></div>`:''}
 <h4>Dates</h4>
 <div class="grid2"><div class="field"><span>Deadline</span>${dtFields('deadline',n.deadline)}</div><div class="field"><span>Reminder</span>${dtFields('reminder',n.reminder)}</div></div>
+${n.kind==='todo'&&(n.prog.mode==='units'||n.start)?`<div class="grid2" style="margin-top:8px"><label class="field"><span>Start (optional)</span><input type="date" data-f="start" value="${esc(n.start||'')}" data-tip="The pace and the forecast count from this day, not from the day the entry was created"></label></div>`:''}
 <div class="grid2" style="margin-top:8px">${recurHTML(n,'When marked done, the item reopens with the next deadline')}
 <label class="field"><span>Estimate (minutes)${n.kind==='todo'?` <button class="chip" data-act="estsuggest" data-tip="Suggest an estimate from your finished todos with tracked time">${ic('clock',12)} Suggest</button>`:''}</span><input type="number" min="0" data-f="est" value="${n.est||''}" placeholder="e.g. 90"></label></div>${recurEditor(n)}${n.kind==='todo'?opt('After an event',n.after,afterHTML(n)):''}
 <h4>Tags <button class="chip" data-act="tagsuggest" data-tip="Suggest tags from your existing tags that appear in the name or notes">${ic('tag',12)} Suggest</button></h4>${chipsHTML(n.tags.map(t=>'#'+t),'rmtag')}${tagSugHTML(n)}<input data-f="tagadd" list="dl-tags" placeholder="Add tag, press Enter" data-tip="Enter or comma to add">
@@ -1251,6 +1252,7 @@ function onDetailChange(e){const t=e.target,f=t.dataset.f,n=S.nodes[ui.sel];if(!
     case'pic':m(()=>n.pic=v,true);break;
     case'notes':Drafts.keep(n.id,v);m(()=>n.notes=v);break;case'location':m(()=>n.location=v.trim(),true);break;
     case'deadline-d':case'deadline-t':m(()=>setDT(n,'deadline'));break;
+    case'start':if(v&&+v.slice(0,4)<1000)return;if(v&&n.deadline&&v>n.deadline.slice(0,10)){t.value=n.start||'';return toast('The start must not be after the deadline')}m(()=>{if(v)n.start=v;else delete n.start},true);break;
     case'reminder-d':case'reminder-t':{const old=n.reminder;m(()=>{setDT(n,'reminder');if(n.kind==='reminder')afterFollow(n,old)})}if($('[data-f=end-d]'))showEnd(n);break;// no re-render: it would break typing
     case'end-d':case'end-t':{const x=endInput(n);$$('[data-f^=end-]').forEach(i=>i.classList.toggle('bad',x.bad));if(!x.bad)m(()=>{n.end=x.end;if(n.kind==='reminder')afterFollow(n,n.reminder)});break}
     case'lead':m(()=>n.lead=+v,true);break;case'discord':m(()=>n.discord=t.checked,true);break;case'ongoing':m(()=>{if(t.checked)n.ongoing=true;else delete n.ongoing},true);break;
@@ -1453,7 +1455,7 @@ function picCards(){const P=picNodes();if(!P.length)return'';return`<div class="
 // the open word / page goals, soonest deadline first; not blocked (waiting for another entry) and not postponed.
 // A repeating goal only when it is due today or overdue: finished for today, its next round moves on, and it
 // leaves Today until then.
-function goalNodes(){return allNodes().filter(n=>n.prog.mode==='units'&&!isClosed(n)&&n.status!=='later'&&!blocked(n)&&!kids(n).length&&n.prog.done<n.prog.total&&!(n.recur&&n.deadline&&n.deadline.slice(0,10)>addDays(0)))
+function goalNodes(){return allNodes().filter(n=>n.prog.mode==='units'&&!isClosed(n)&&n.status!=='later'&&!blocked(n)&&!kids(n).length&&n.prog.done<n.prog.total&&!notYet(n)&&!(n.recur&&n.deadline&&n.deadline.slice(0,10)>addDays(0)))
   .sort((a,b)=>(a.deadline||'9')<(b.deadline||'9')?-1:(a.deadline||'9')>(b.deadline||'9')?1:a.name.localeCompare(b.name))}
 // Writing goals at the top of Today: today's amount, a bar for today's progress, and a field to log progress
 function goalsBox(){const G=goalNodes(),pc=picCards();if(!G.length&&!pc)return'';const num=x=>Math.ceil(x).toLocaleString('en');
@@ -1493,13 +1495,18 @@ function dayPlan(){const wd=S.prefs.workDay||DEF.workDay,t0=startOfToday();
   const sum=f=>items.filter(f).reduce((s,x)=>s+x.min,0);
   return{left:Math.max(0,to-from)/6e4,tasks:sum(x=>!x.ev),events:sum(x=>x.ev),items}}
 // units progress with a deadline: what is left, and how much per day until the deadline (today counts)
+// "start" (optional): the day a todo begins to count. The pace and the forecast start here, not today or the day it was created.
+// Ignored when it is after the deadline.
+function startOf(n){if(!/^\d{4}-\d{2}-\d{2}$/.test(n.start||'')||(n.deadline&&n.deadline.slice(0,10)<n.start))return null;return pd(n.start)}
+const notYet=n=>{const s=startOf(n);return!!s&&s>startOfToday()};
 function paceOf(n){const left=n.prog.total-n.prog.done;if(n.prog.mode!=='units'||!n.deadline||isClosed(n)||kids(n).length||left<=0)return null;
-  const d=pd(n.deadline);d.setHours(0,0,0,0);
-  return{left,days:Math.round((d-startOfToday())/864e5)+1,u:n.prog.unit?' '+esc(n.prog.unit):'',num:x=>Math.ceil(x).toLocaleString('en')}}
+  const d=pd(n.deadline);d.setHours(0,0,0,0);const t0=startOfToday(),s0=startOf(n),from=s0&&s0>t0?s0:t0;
+  return{left,future:from>t0,startKey:s0?n.start:'',days:Math.round((d-from)/864e5)+1,u:n.prog.unit?' '+esc(n.prog.unit):'',num:x=>Math.ceil(x).toLocaleString('en')}}
 // the real speed of units progress: done so far per day since the entry was created (today counts), and the
-// day it is finished at that speed. The app keeps no history of the count, so the start is the day it was created.
-function speedOf(n){const p=n.prog,left=p.total-p.done;if(p.mode!=='units'||isClosed(n)||kids(n).length||left<=0||p.done<=0||!n.created)return null;
-  const since=new Date(n.created);since.setHours(0,0,0,0);const t0=startOfToday(),days=Math.max(1,Math.round((t0-since)/864e5)+1),per=p.done/days;
+// day it is finished at that speed. The app keeps no history of the count, so the start is the day it was created, or the
+// start day of the entry when it has one (no speed before that day).
+function speedOf(n){const p=n.prog,left=p.total-p.done;if(p.mode!=='units'||isClosed(n)||kids(n).length||left<=0||p.done<=0||!n.created||notYet(n))return null;
+  const s0=startOf(n),since=s0?new Date(s0):new Date(n.created);since.setHours(0,0,0,0);const t0=startOfToday(),days=Math.max(1,Math.round((t0-since)/864e5)+1),per=p.done/days;
   const fin=new Date(t0);fin.setDate(fin.getDate()+Math.ceil(left/per)-1);const dl=n.deadline?pd(n.deadline):null;if(dl)dl.setHours(0,0,0,0);
   return{per,since,fin,late:dl?Math.round((fin-dl)/864e5):null}}
 const unitTxt=n=>n.prog.unit?' '+esc(n.prog.unit):'',finTxt=d=>{const w=fmtWhen(dayKey(d));return/^(Today|Tomorrow)$/.test(w)?w.toLowerCase():w};
@@ -1515,7 +1522,7 @@ function todayOf(n){const p=n.prog,start=n.progDay&&n.progDay.d===dayKey(startOf
   const goal=Math.ceil(Math.max(0,p.total-start)/pc.days),rest=Math.max(0,p.total-p.done-Math.max(0,goal-done)),after=pc.days>1?Math.ceil(rest/(pc.days-1)):0;
   return{done,goal,after,need:done>=goal?after:goal,days:pc.days}}
 function pace(n){const p=paceOf(n),fc=forecast(n);if(!p)return fc;const{left,days,u,num}=p,t=todayOf(n),until=`until ${fmtWhen(n.deadline)}`;
-  const txt=days<=0?'<b>the deadline has passed</b>':!t.done?`<b>${num(left/days)}${u} per day</b> for ${days} day${days>1?'s':''}, ${until}`
+  const txt=days<=0?'<b>the deadline has passed</b>':p.future?`<b>${num(left/days)}${u} per day</b> for ${days} day${days>1?'s':''}, from ${fmtWhen(n.start)} ${until}`:!t.done?`<b>${num(left/days)}${u} per day</b> for ${days} day${days>1?'s':''}, ${until}`
     :days===1?`<b>all of it today</b> (${num(t.done)} so far), ${until}`:t.done>=t.goal?`today ${num(t.done)} of ${num(t.goal)}${u} ✓ · then <b>${num(t.after)}${u} per day</b> for ${days-1} day${days>2?'s':''}, ${until}`
     :`today <b>${num(t.goal)}${u}</b> (${num(t.done)} so far), then ${num(t.after)}${u} per day for ${days-1} day${days>2?'s':''}, ${until}`;
   return`<div class="note pace">${num(left)}${u} left · ${txt}</div>${fc}`}
@@ -1536,7 +1543,7 @@ function planBar(){const{left,tasks,events,items}=dayPlan(),plan=tasks+events;if
 function weekDays(){const t0=startOfToday(),days=[...Array(7)].map((_,i)=>{const d=new Date(t0);d.setDate(d.getDate()+i+1);return{d,k:dayKey(d),items:[]}}),
     by=Object.fromEntries(days.map(x=>[x.k,x])),last=days[6].k;
   allNodes().forEach(n=>{let s=n.kind==='reminder'?n.reminder:n.kind==='todo'&&!isClosed(n)&&n.status!=='later'?n.deadline:'';
-    if(n.kind==='todo'&&s&&paceOf(n))days.forEach(x=>{if(x.k<s.slice(0,10))x.items.push([x.k,n,1])});
+    const pc=n.kind==='todo'&&s&&paceOf(n);if(pc)days.forEach(x=>{if(x.k<s.slice(0,10)&&(!pc.startKey||x.k>=pc.startKey))x.items.push([x.k,n,1])});
     for(let i=0;s&&i<400&&s.slice(0,10)<=last;i++){by[s.slice(0,10)]?.items.push([s,n]);
       if(!n.recur||n.recur.endsWith('+'))break;const x=nextOcc(s,n.recur);if(x<=s)break;s=x}});
   days.forEach(x=>x.items.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));return days}

@@ -48,6 +48,12 @@ if command -v node > /dev/null; then
   done < <(grep -E '^(PASS|FAIL) ' "$tmp/page.log")
   [ "$rc" -ne 0 ] && ! grep -q '^FAIL ' "$tmp/page.log" && bad "page_check.js stopped early" "$(grep -m1 -E 'Error' "$tmp/page.log" || tail -1 "$tmp/page.log")"
   grep -q -E '^(PASS|FAIL) ' "$tmp/page.log" || bad "page_check.js" "$(tail -1 "$tmp/page.log")"
+  node app/pace_check.js > "$tmp/pace.log" 2>&1; rc=$?
+  while read -r status rest; do
+    [ "$status" = "PASS" ] && ok "$rest" || bad "${rest%%: *}" "${rest#*: }"
+  done < <(grep -E '^(PASS|FAIL) ' "$tmp/pace.log")
+  [ "$rc" -ne 0 ] && ! grep -q '^FAIL ' "$tmp/pace.log" && bad "pace_check.js stopped early" "$(grep -m1 -E 'Error' "$tmp/pace.log" || tail -1 "$tmp/pace.log")"
+  grep -q -E '^(PASS|FAIL) ' "$tmp/pace.log" || bad "pace_check.js" "$(tail -1 "$tmp/pace.log")"
 else
   bad "notes preview" "node not found in PATH"
 fi

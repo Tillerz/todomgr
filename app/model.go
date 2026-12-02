@@ -404,7 +404,7 @@ func (db *DB) view(n Node, now time.Time) map[string]any {
 		"prio": n["prio"], "parent": n["parent"], "path": db.path(n),
 		"progress": round2(db.frac(n)), "blocked": db.blocked(n) || db.waits(n, now), "children": len(n.Kids()),
 	}
-	for _, k := range []string{"deadline", "reminder", "end", "url", "location", "color", "icon", "recur"} {
+	for _, k := range []string{"deadline", "start", "reminder", "end", "url", "location", "color", "icon", "recur"} {
 		if s := n.S(k); s != "" {
 			v[k] = s
 		}
