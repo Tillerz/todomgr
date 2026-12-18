@@ -958,15 +958,15 @@ function parseQuick(txt){const o={tags:[],people:[]},k=txt.match(/^(?:([tipr]):|
     if(k==='#')o.tags.push(v);else if(k==='@')o.people.push(v);else if(k==='!'&&PR[v.toLowerCase()])o.prio=PR[v.toLowerCase()];
     else if(k==='~'){const mm=v.match(/^(\d+)(m|h)?$/);if(mm)o.est=+mm[1]*(mm[2]==='h'?60:1)}
     else if(k==='due:'){const w=parseWhen(v);if(w)o.deadline=w}
-    else if(k==='start:'){const w=parseWhen(v);if(w){o.start=w;o.startRaw=v}else return m}
-    else if(k==='at:'){if(/^\d{1,2}:\d{2}$/.test(v))o.time=v.padStart(5,'0')}
+    else if(k==='start:'){const[dv,tv]=v.split('/'),w=parseWhen(dv);if(w&&(tv===undefined||/^([01]?\d|2[0-3]):[0-5]\d$/.test(tv))){o.start=w+(tv?'T'+tv.padStart(5,'0'):'');o.startRaw=v}else return m}// start:fri or start:fri/10:00
+    else if(k==='at:'){if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v))return m;o.time=v.padStart(5,'0')}
     else if(k==='repeat:'){const r=normRecur(v);if(r)o.recur=r;else return m}else return m;return sp});
   if(o.kind==='reminder'){let d=o.deadline;const tm=o.time;delete o.deadline;delete o.time;
     if(!d&&!tm)o.reminder=defaultRemTime();else{if(!d){d=addDays(0);if(tm&&pd(d+'T'+tm)<=new Date())d=addDays(1)}o.reminder=tm?d+'T'+tm:d}}
   else if(o.time){let d=o.deadline;if(!d){d=addDays(0);if(pd(d+'T'+o.time)<=new Date())d=addDays(1)}// a time alone: today, or tomorrow when it has passed
     o.deadline=d+'T'+o.time;delete o.time}
   if(o.start){const dl=o.deadline||'';// counts for todos, and not after the deadline; else the word stays in the name
-    if(o.kind&&o.kind!=='todo'||dl&&dl.slice(0,10)<o.start){txt+=' start:'+o.startRaw;delete o.start}delete o.startRaw}
+    if(o.kind&&o.kind!=='todo'||startAfterDeadline(o.start,dl)){txt+=' start:'+o.startRaw;delete o.start}delete o.startRaw}
   return{name:txt.replace(/\s+/g,' ').trim(),props:o}}
 
 /* Quick add in normal words, without AI (English and German): a few rules turn day and time words into
@@ -1162,7 +1162,7 @@ ${opt('Picture',n.pic,`<label class="field" style="margin-top:10px"><span>Pictur
 ${n.pic?`<div class="picbig">${picSVG(n,'l')}<small>${esc(picProg(n).txt)} · ${Math.round(picProg(n).f*100)}%</small></div>`:''}
 <h4>Dates</h4>
 <div class="grid2"><div class="field"><span>Deadline</span>${dtFields('deadline',n.deadline)}</div><div class="field"><span>Reminder</span>${dtFields('reminder',n.reminder)}</div></div>
-${n.kind==='todo'&&(n.prog.mode==='units'||n.start)?`<div class="grid2" style="margin-top:8px"><label class="field"><span>Start (optional)</span><input type="date" data-f="start" value="${esc(n.start||'')}" data-tip="The pace and the forecast count from this day, not from the day the entry was created"></label></div>`:''}
+${n.kind==='todo'&&(n.prog.mode==='units'||n.start)?`<div class="grid2" style="margin-top:8px"><div class="field"><span>Start (optional)</span>${dtFields('start',n.start)}</div></div>`:''}
 <div class="grid2" style="margin-top:8px">${recurHTML(n,'When marked done, the item reopens with the next deadline')}
 <label class="field"><span>Estimate (minutes)${n.kind==='todo'?` <button class="chip" data-act="estsuggest" data-tip="Suggest an estimate from your finished todos with tracked time">${ic('clock',12)} Suggest</button>`:''}</span><input type="number" min="0" data-f="est" value="${n.est||''}" placeholder="e.g. 90"></label></div>${recurEditor(n)}${n.kind==='todo'?opt('After an event',n.after,afterHTML(n)):''}
 <h4>Tags <button class="chip" data-act="tagsuggest" data-tip="Suggest tags from your existing tags that appear in the name or notes">${ic('tag',12)} Suggest</button></h4>${chipsHTML(n.tags.map(t=>'#'+t),'rmtag')}${tagSugHTML(n)}<input data-f="tagadd" list="dl-tags" placeholder="Add tag, press Enter" data-tip="Enter or comma to add">
@@ -1255,7 +1255,9 @@ function onDetailChange(e){const t=e.target,f=t.dataset.f,n=S.nodes[ui.sel];if(!
     case'pic':m(()=>n.pic=v,true);break;
     case'notes':Drafts.keep(n.id,v);m(()=>n.notes=v);break;case'location':m(()=>n.location=v.trim(),true);break;
     case'deadline-d':case'deadline-t':m(()=>setDT(n,'deadline'));break;
-    case'start':if(v&&+v.slice(0,4)<1000)return;if(v&&n.deadline&&v>n.deadline.slice(0,10)){t.value=n.start||'';return toast('The start must not be after the deadline')}m(()=>{if(v)n.start=v;else delete n.start},true);break;
+    case'start-d':case'start-t':{const d=$('[data-f=start-d]').value,tm=$('[data-f=start-t]').value,s=d?(tm?d+'T'+tm:d):'';// the pace and the forecast count from this day
+      if(startAfterDeadline(s,n.deadline)){const[od,ot]=(n.start||'').split('T');$('[data-f=start-d]').value=od||'';$('[data-f=start-t]').value=ot||'';return toast('The start must not be after the deadline')}
+      m(()=>{if(s)n.start=s;else delete n.start});break}
     case'reminder-d':case'reminder-t':{const old=n.reminder;m(()=>{setDT(n,'reminder');if(n.kind==='reminder')afterFollow(n,old)})}if($('[data-f=end-d]'))showEnd(n);break;// no re-render: it would break typing
     case'end-d':case'end-t':{const x=endInput(n);$$('[data-f^=end-]').forEach(i=>i.classList.toggle('bad',x.bad));if(!x.bad)m(()=>{n.end=x.end;if(n.kind==='reminder')afterFollow(n,n.reminder)});break}
     case'lead':m(()=>n.lead=+v,true);break;case'discord':m(()=>n.discord=t.checked,true);break;case'ongoing':m(()=>{if(t.checked)n.ongoing=true;else delete n.ongoing},true);break;
@@ -1500,11 +1502,12 @@ function dayPlan(){const wd=S.prefs.workDay||DEF.workDay,t0=startOfToday();
 // units progress with a deadline: what is left, and how much per day until the deadline (today counts)
 // "start" (optional): the day a todo begins to count. The pace and the forecast start here, not today or the day it was created.
 // Ignored when it is after the deadline.
-function startOf(n){if(!/^\d{4}-\d{2}-\d{2}$/.test(n.start||'')||(n.deadline&&n.deadline.slice(0,10)<n.start))return null;return pd(n.start)}
+function startAfterDeadline(s,d){if(!s||!d)return false;const a=s.slice(0,10),b=d.slice(0,10);return a>b||a===b&&s.length>10&&d.length>10&&s.slice(11)>d.slice(11)}
+function startOf(n){if(!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(n.start||'')||startAfterDeadline(n.start,n.deadline))return null;return pd(n.start.slice(0,10))}
 const notYet=n=>{const s=startOf(n);return!!s&&s>startOfToday()};
 function paceOf(n){const left=n.prog.total-n.prog.done;if(n.prog.mode!=='units'||!n.deadline||isClosed(n)||kids(n).length||left<=0)return null;
   const d=pd(n.deadline);d.setHours(0,0,0,0);const t0=startOfToday(),s0=startOf(n),from=s0&&s0>t0?s0:t0;
-  return{left,future:from>t0,startKey:s0?n.start:'',days:Math.round((d-from)/864e5)+1,u:n.prog.unit?' '+esc(n.prog.unit):'',num:x=>Math.ceil(x).toLocaleString('en')}}
+  return{left,future:from>t0,startKey:s0?n.start.slice(0,10):'',days:Math.round((d-from)/864e5)+1,u:n.prog.unit?' '+esc(n.prog.unit):'',num:x=>Math.ceil(x).toLocaleString('en')}}
 // the real speed of units progress: done so far per day since the entry was created (today counts), and the
 // day it is finished at that speed. The app keeps no history of the count, so the start is the day it was created, or the
 // start day of the entry when it has one (no speed before that day).
@@ -2297,7 +2300,7 @@ $('#detail').addEventListener('keydown',qacKey);
 $('#detail').addEventListener('focusout',e=>{if(e.target===qac.inp)qacClose()});
 document.addEventListener('mousedown',e=>{const it=e.target.closest?.('[data-qac]');if(it){e.preventDefault();qacPick(+it.dataset.qac)}},true);
 // the words Quick add understands, shown in the Quick add window
-const QUICK_HINT='<span><b>#</b>tag</span><span><b>@</b>person</span><span><b>!</b>low|med|high|urgent</span><span><b>due:</b>today|tomorrow|fri|+3d|2026-12-24</span><span><b>~</b>30m|2h estimate</span><span><b>at:</b>19:00</span><span><b>repeat:</b>weekly</span><span>at the start: <b>i:</b> or <b>?</b> idea · <b>p:</b> project · <b>r:</b> reminder · <b>t:</b> todo</span>';
+const QUICK_HINT='<span>at the start: <b>i:</b> or <b>?</b> idea · <b>p:</b> project · <b>r:</b> reminder · <b>t:</b> todo</span><span><b>at:</b>19:00</span><span><b>repeat:</b>weekly</span><span><b>~</b>30m|2h estimate</span><span><b>#</b>tag</span><span><b>@</b>person</span><span><b>!</b>low|med|high|urgent</span><span><b>due:</b>today|tomorrow|fri|+3d|2026-12-24</span><span>optional: <b>start:</b>today|tomorrow|fri|+3d|2026-12-24 (<b>/</b>10:00 for a time)</span>';
 // Keys of the field of the Quick add window (#quickPop)
 function quickKey(e){const H=S.prefs.quickHist||(S.prefs.quickHist=[]);
   if(e.key==='ArrowUp'||e.key==='ArrowDown'){if(!H.length)return;e.preventDefault();

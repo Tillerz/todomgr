@@ -997,10 +997,10 @@ func parseCSVImport(data []byte, loc *time.Location, now time.Time) (impResult, 
 			}
 			end = ""
 		}
-		if v := get("start"); v != "" && kind != "reminder" { // the day a todo begins to count; not after its deadline
+		if v := get("start"); v != "" && kind != "reminder" { // when a todo begins to count; not after its deadline
 			dl, _ := it.f["deadline"].(string)
-			if w, ok := csvWhen(v, loc); ok && (dl == "" || dl[:10] >= w[:10]) {
-				it.f["start"] = w[:10]
+			if w, ok := csvWhen(v, loc); ok && !startAfterDeadline(w, dl) {
+				it.f["start"] = w
 			} else {
 				it.note("Start: %s", v)
 			}

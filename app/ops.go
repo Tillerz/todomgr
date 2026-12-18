@@ -59,10 +59,29 @@ func normURL(v string) string {
 	return ""
 }
 
-var reDay = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
-
 var fieldOrder = []string{"kind", "name", "color", "icon", "prio", "tags", "people", "location", "deadline", "start", "reminder", "end",
 	"deps", "notes", "notesFormat", "links", "url", "webhook", "prog", "recur", "after", "est", "lead", "discord", "free", "ongoing", "stages", "stage", "collapsed", "pic", "status"}
+
+// validHM: a time of day, H:MM or HH:MM, from 0:00 to 23:59.
+func validHM(s string) bool {
+	if !reHM.MatchString(s) {
+		return false
+	}
+	_, err := time.Parse("15:04", s)
+	return err == nil
+}
+
+// startAfterDeadline: the start is on a later day than the deadline, or on the same day and later in the day
+// (when both have a time).
+func startAfterDeadline(start, deadline string) bool {
+	if len(start) < 10 || len(deadline) < 10 {
+		return false
+	}
+	if start[:10] != deadline[:10] {
+		return start[:10] > deadline[:10]
+	}
+	return len(start) == 16 && len(deadline) == 16 && start[11:] > deadline[11:]
+}
 
 func (t *Tx) applyFields(n Node, f map[string]any, creating bool) error {
 	oldRem, oldEnd := n.S("reminder"), n.S("end")
@@ -87,8 +106,8 @@ func (t *Tx) applyFields(n Node, f map[string]any, creating bool) error {
 			return fmt.Errorf("%s: %w", k, err)
 		}
 	}
-	if st, dl := n.S("start"), n.S("deadline"); st != "" && len(dl) >= 10 && dl[:10] < st {
-		return errors.New("the deadline must not be before the start")
+	if startAfterDeadline(n.S("start"), n.S("deadline")) {
+		return errors.New("the start must not be after the deadline")
 	}
 	if n.S("kind") == "reminder" && (n.S("reminder") != oldRem || n.S("end") != oldEnd) {
 		t.afterFollow(n, oldRem)
@@ -229,11 +248,8 @@ func (t *Tx) setField(n Node, k string, v any, creating bool) error {
 		n[k] = s
 	case "start": // a todo with a deadline and a progress count: the pace and the forecast count from this day
 		s, ok := v.(string)
-		if !ok || (s != "" && !reDay.MatchString(s)) {
-			return errors.New("must be empty or YYYY-MM-DD")
-		}
-		if _, err := time.ParseInLocation("2006-01-02", s, t.loc); s != "" && err != nil {
-			return errors.New("must be empty or YYYY-MM-DD")
+		if !ok || !validWhen(s, t.loc) {
+			return errors.New("must be empty, YYYY-MM-DD or YYYY-MM-DDTHH:MM")
 		}
 		n[k] = s
 	case "deadline", "reminder":
@@ -690,7 +706,7 @@ func parseWhenWord(v string, now time.Time) string {
 
 // parseQuick understands the same syntax as the UI's quick-add field:
 //
-//	[t: | i: | ? | p: | r:] Name #tag @person !high due:fri start:mon at:19:00 repeat:weekly ~30m
+//	[t: | i: | ? | p: | r:] Name #tag @person !high due:fri start:mon/10:00 at:19:00 repeat:weekly ~30m
 //
 // t: todo (the default), i: or ? idea, p: project, r: reminder.
 func parseQuick(text string, now time.Time) (string, map[string]any) {
@@ -742,14 +758,21 @@ func parseQuick(text string, now time.Time) (string, map[string]any) {
 			} else {
 				keep = true
 			}
-		case "start:":
-			if w := parseWhenWord(v, now); w != "" {
+		case "start:": // start:fri or start:fri/10:00
+			day, hm, _ := strings.Cut(v, "/")
+			if w := parseWhenWord(day, now); w != "" && (hm == "" || validHM(hm)) {
+				if hm != "" {
+					if len(hm) == 4 {
+						hm = "0" + hm
+					}
+					w += "T" + hm
+				}
 				start, startRaw = w, v
 			} else {
 				keep = true
 			}
 		case "at:":
-			if reHM.MatchString(v) {
+			if validHM(v) {
 				if len(v) == 4 {
 					v = "0" + v
 				}
@@ -812,7 +835,7 @@ func parseQuick(text string, now time.Time) (string, map[string]any) {
 	}
 	if start != "" {
 		// the start counts for todos, and not after the deadline; else the word stays in the name
-		if dl, _ := f["deadline"].(string); f["kind"] != nil || (len(dl) >= 10 && dl[:10] < start) {
+		if dl, _ := f["deadline"].(string); f["kind"] != nil || startAfterDeadline(start, dl) {
 			name = strings.TrimSpace(name + " start:" + startRaw)
 		} else {
 			f["start"] = start

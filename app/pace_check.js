@@ -66,10 +66,19 @@ check('quick add: start: sets the start day, next to due:',()=>{const q=parseQui
   return q.name==='Write'&&q.props.start===addDays(3)&&q.props.deadline===addDays(10)&&!('startRaw' in q.props)?'':JSON.stringify(q)});
 check('quick add: a start after the deadline, or on an idea, stays in the name',()=>{const a=parseQuick('Write due:+3d start:+5d'),b=parseQuick('? Podcast start:+3d'),c=parseQuick('Write start:never');
   return a.name==='Write start:+5d'&&!a.props.start&&b.name==='Podcast start:+3d'&&!b.props.start&&c.name==='Write start:never'&&!c.props.start?'':JSON.stringify([a,b,c])});
+check('pace: a start with a time counts from its day, and is shown',()=>{const n=mkGoal({start:addDays(-24)+'T10:00'}),f=speedOf(n);
+  return f&&nearTo(f.per,672/25)&&startOf(n)&&paceOf(n).startKey===addDays(-24)?'':JSON.stringify(f)});
+check('pace: the start must not be later than the deadline, also on the same day',()=>{
+  const d=addDays(10),a=mkGoal({deadline:d+'T19:00',start:d+'T20:00'}),b=mkGoal({deadline:d+'T19:00',start:d+'T18:00'}),c=mkGoal({deadline:d,start:d+'T20:00'});
+  return startOf(a)===null&&startOf(b)&&startOf(c)?'':'same day: '+[startOf(a),startOf(b),startOf(c)]});
+check('quick add: start: with a time, and a start later on the day of the deadline',()=>{const a=parseQuick('Write start:+3d/10:00 due:+10d'),b=parseQuick('Write due:+3d at:09:00 start:+3d/10:00'),c=parseQuick('Write start:+3d/25:00');
+  return a.props.start===addDays(3)+'T10:00'&&a.name==='Write'&&!b.props.start&&b.name==='Write start:+3d/10:00'&&!c.props.start&&c.name==='Write start:+3d/25:00'?'':JSON.stringify([a,b,c])});
+check('quick add: at: takes a real time of day',()=>{const a=parseQuick('Call at:25:00'),b=parseQuick('Call at:9:60'),c=parseQuick('Call due:+1d at:9:05');
+  return a.name==='Call at:25:00'&&!a.props.deadline&&b.name==='Call at:9:60'&&!b.props.deadline&&c.name==='Call'&&c.props.deadline===addDays(1)+'T09:05'?'':JSON.stringify([a,b,c])});
 check('detail: a todo with a progress count has a Start field, and it keeps the value',()=>{
   if(!goal)return'no writing goal in the demo data';const old=goal.start;
   try{goal.start=addDays(2);ui.panel=true;ui.sel=goal.id;ui.prevFor=null;renderDetail();const h=el('#detail').innerHTML;
-    return h.includes('data-f="start"')&&h.includes('value="'+addDays(2)+'"')?'':'no Start field'}
+    return h.includes('data-f="start-d"')&&h.includes('data-f="start-t"')&&h.includes('value="'+addDays(2)+'"')?'':'no Start date and time fields'}
   finally{if(old===undefined)delete goal.start;else goal.start=old;ui.sel=null}});
 `);
 page(...Object.values(env), check, el, text, uiDefaults);
