@@ -1165,7 +1165,7 @@ ${n.pic?`<div class="picbig">${picSVG(n,'l')}<small>${esc(picProg(n).txt)} · ${
 ${n.kind==='todo'&&(n.prog.mode==='units'||n.start)?`<div class="grid2" style="margin-top:8px"><div class="field"><span>Start (optional)</span>${dtFields('start',n.start)}</div></div>`:''}
 <div class="grid2" style="margin-top:8px">${recurHTML(n,'When marked done, the item reopens with the next deadline')}
 <label class="field"><span>Estimate (minutes)${n.kind==='todo'?` <button class="chip" data-act="estsuggest" data-tip="Suggest an estimate from your finished todos with tracked time">${ic('clock',12)} Suggest</button>`:''}</span><input type="number" min="0" data-f="est" value="${n.est||''}" placeholder="e.g. 90"></label></div>${recurEditor(n)}${n.kind==='todo'?opt('After an event',n.after,afterHTML(n)):''}
-<h4>Tags <button class="chip" data-act="tagsuggest" data-tip="Suggest tags from your existing tags that appear in the name or notes">${ic('tag',12)} Suggest</button></h4>${chipsHTML(n.tags.map(t=>'#'+t),'rmtag')}${tagSugHTML(n)}<input data-f="tagadd" list="dl-tags" placeholder="Add tag, press Enter" data-tip="Enter or comma to add">
+<h4>Tags <button class="chip" data-act="tagsuggest" data-tip="${APP.ai?'Suggest tags from your existing tags that appear in the name or notes. When none appear, the AI picks some.':'Suggest tags from your existing tags that appear in the name or notes'}">${ic(APP.ai?'bot':'tag',12)} Suggest</button></h4>${chipsHTML(n.tags.map(t=>'#'+t),'rmtag')}${tagSugHTML(n)}<input data-f="tagadd" list="dl-tags" placeholder="Add tag, press Enter" data-tip="Enter or comma to add">
 ${opt('In charge',n.people.length,`<h4>In charge</h4>${chipsHTML(n.people,'rmperson','user')}<input data-f="peopleadd" list="dl-people" placeholder="Add person, press Enter">`)}
 ${opt('Location',n.location,`<h4>Location</h4><div class="stepper"><input type="text" data-f="location" value="${esc(n.location)}" placeholder="Where?" style="flex:1">${n.location?`<a class="btn" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(n.location)}" data-tip="Open in OpenStreetMap">${ic('pin',14)}</a>`:''}</div>`)}
 ${opt('Depends on',n.deps.length||blocking.length,`<h4>Depends on <span class="bd" data-tip="This item is blocked until all of these are done">?</span></h4>
@@ -2608,14 +2608,17 @@ function bulkMenu(ids){const N=ids.map(i=>S.nodes[i]).filter(Boolean),doM=fn=>()
 function openRowMenu(id,x,y){const n=S.nodes[id];if(!n)return;
   if(ui.multi.size>1&&ui.multi.has(id)){showCtx(bulkMenu([...ui.multi]),x,y);return}
   ui.multi.clear();if(ui.sel!==id){ui.sel=id;renderTree();renderDetail()}showCtx(nodeMenu(n),x,y)}
+// the last target of "Move to…", kept in this browser per data folder: it shows first, to move the next entry there too
+const lastMove={key(){return 'todomgr.lastmove.'+APP.instance},get(){try{return localStorage.getItem(this.key())}catch{return null}},set(id){try{localStorage.setItem(this.key(),id)}catch{}}};
 function openMoveTo(ids){moveIds=ids;
   openModal(`<h3 style="margin-top:0">Move ${ids.length>1?ids.length+' entries':'“'+esc(S.nodes[ids[0]].name)+'”'} to…</h3><input id="mvq" placeholder="Search a project or entry…" autocomplete="off" style="width:100%"><div class="list" id="mvl" style="margin-top:8px;max-height:50vh;overflow:auto"></div>`,{kind:'moveto'});
-  const inp=$('#mvq'),draw=()=>{const q=inp.value.toLowerCase().trim();
-    const c=allNodes().filter(x=>x.kind!=='reminder'&&!moveIds.some(i=>inSubtree(x.id,i))).map(x=>({x,l:(path(x)?path(x)+' › ':'')+x.name})).filter(o=>!q||o.l.toLowerCase().includes(q))
+  const ok=x=>x.kind!=='reminder'&&!moveIds.some(i=>inSubtree(x.id,i)),inp=$('#mvq'),draw=()=>{const q=inp.value.toLowerCase().trim();
+    const lx=S.nodes[lastMove.get()],again=!q&&lx&&lx.id!=='root'&&!inTrash(lx)&&ok(lx)&&!moveIds.every(i=>S.nodes[i].parent===lx.id);
+    const c=allNodes().filter(ok).map(x=>({x,l:(path(x)?path(x)+' › ':'')+x.name})).filter(o=>!q||o.l.toLowerCase().includes(q))
       .sort((a,b)=>(b.x.kind==='project')-(a.x.kind==='project')||a.l.localeCompare(b.l)).slice(0,60);
-    $('#mvl').innerHTML=`<button class="btn" data-mv="root" style="text-align:left">⬆ Top level</button>`+c.map(o=>`<button class="btn" data-mv="${o.x.id}" style="text-align:left">${esc(o.l)}${o.x.kind==='project'?' <small style="color:var(--muted)">project</small>':''}</button>`).join('')};
+    $('#mvl').innerHTML=(again?`<button class="btn" data-mv="${lx.id}" style="text-align:left" data-tip="The target of your last move">↻ Again: ${esc((path(lx)?path(lx)+' › ':'')+lx.name)}</button>`:'')+`<button class="btn" data-mv="root" style="text-align:left">⬆ Top level</button>`+c.map(o=>`<button class="btn" data-mv="${o.x.id}" style="text-align:left">${esc(o.l)}${o.x.kind==='project'?' <small style="color:var(--muted)">project</small>':''}</button>`).join('')};
   inp.oninput=draw;draw();inp.focus()}
-$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b||modalKind!=='moveto')return;const tid=b.dataset.mv,ids=moveIds.slice();closeModal();
+$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b||modalKind!=='moveto')return;const tid=b.dataset.mv,ids=moveIds.slice();closeModal();lastMove.set(tid);
   mutate(()=>ids.forEach(i=>moveNode(i,tid)),{panel:true});// the target stays open or closed, as it was
   toast(`Moved ${ids.length} entr${ids.length>1?'ies':'y'} to ${tid==='root'?'top level':'“'+S.nodes[tid].name+'”'}`,{action:{label:'Undo',fn:undo}})});
 $('#tree').addEventListener('contextmenu',e=>{const row=e.target.closest('.row');if(!row||e.target.closest('input'))return;e.preventDefault();openRowMenu(row.parentElement.dataset.id,e.clientX,e.clientY)});

@@ -307,6 +307,24 @@ check('AI: no AI buttons while AI is off; buttons and menu entry when on; setup 
     if(st2.includes('To set it up')||/id="aiTest" disabled/.test(st2)||/id="aiUnload" disabled/.test(st2)||!st2.includes('loaded'))bad.push('settings, set up and loaded')}
   finally{APP.ai=keep;ui.sel=null}
   return bad.join('; ')});
+check('Move to: the last target shows first, only when the move is possible',()=>{
+  const mem={},realLS=localStorage,bad=[];localStorage={getItem:k=>k in mem?mem[k]:null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]}};
+  const n=allNodes().find(x=>x.kind==='todo'&&x.parent!=='root'),t=allNodes().find(x=>x.kind==='project'&&x.id!==n.parent&&!inSubtree(x.id,n.id));
+  const first=()=>{openMoveTo([n.id]);const m=/data-mv="([^"]+)"[^>]*>([^<]*)/.exec(el('#mvl').innerHTML);return m&&m[2].startsWith('↻ Again')?m[1]:''};
+  try{if(first())bad.push('Again with no last move');
+    lastMove.set(t.id);if(first()!==t.id)bad.push('last target not first: '+el('#mvl').innerHTML.slice(0,120));
+    lastMove.set(n.parent);if(first())bad.push('Again to the parent it is in already');
+    lastMove.set('root');if(first())bad.push('Again for the top level');
+    lastMove.set(n.id);if(first())bad.push('Again into itself');
+    lastMove.set('gone');if(first())bad.push('Again to an entry that is gone')}
+  finally{localStorage=realLS;closeModal()}
+  return bad.join('; ')});
+check('Tags Suggest: robot icon and AI tip only when AI is on',()=>{const bad=[],keep=APP.ai,n=allNodes().find(x=>x.kind==='todo');
+  const btn=()=>{ui.sel=n.id;ui.panel=true;ui.prevFor=null;renderDetail();const h=el('#detail').innerHTML,i=h.indexOf('data-act="tagsuggest"');return h.slice(i,h.indexOf('</button>',i))};
+  try{APP.ai=false;let b=btn();if(!b.includes(ic('tag',12))||b.includes('the AI'))bad.push('AI off: '+b);
+    APP.ai=true;b=btn();if(!b.includes(ic('bot',12))||!b.includes('the AI picks'))bad.push('AI on: '+b)}
+  finally{APP.ai=keep;ui.sel=null}
+  return bad.join('; ')});
 // login repair (Store.heal) with fake server answers: [status, body] per path, in order
 const fakeNet=routes=>{const log=[];fetch=async p=>{log.push(p);const q=routes[p]||[];const [st,b]=q.length>1?q.shift():q[0]||[404,{}];return{status:st,ok:st<300,json:async()=>b}};return log};
 const asyncCheck=async(name,fn)=>{let why;try{why=await fn()}catch(e){why='error: '+e.message}check(name,()=>why)};
