@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	Version = "0.12.2"
+	Version = "0.13.0"
 	AppName = "Tillerz Todo Mgr"
 )
 

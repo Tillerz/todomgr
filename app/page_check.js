@@ -325,6 +325,26 @@ check('Tags Suggest: robot icon and AI tip only when AI is on',()=>{const bad=[]
     APP.ai=true;b=btn();if(!b.includes(ic('bot',12))||!b.includes('the AI picks'))bad.push('AI on: '+b)}
   finally{APP.ai=keep;ui.sel=null}
   return bad.join('; ')});
+check('detail panel: empty reminder, repeat and estimate are behind More fields; the deadline stays; History is last',()=>{const bad=[],n=mk('Panel');attach(n,'root');
+  const panel=x=>{ui.sel=x.id;ui.panel=true;ui.prevFor=null;renderDetail();return el('#detail').innerHTML},F=['data-f="reminder-d"','data-f="recur"','data-f="est"'],keep=S.prefs.detailFull;
+  try{S.prefs.detailFull=false;let h=panel(n);if(!h.includes('data-f="deadline-d"')||F.some(f=>h.includes(f)))bad.push('empty fields');
+    if(!h.includes('More fields: ')||!['Reminder','Repeat','Estimate'].every(x=>h.split('More fields: ')[1].split('<')[0].includes(x)))bad.push('names on the button');
+    if(h.indexOf('<h4>History')<h.indexOf('<h4>Actions'))bad.push('History above Actions');
+    ui.more=true;renderDetail();if(!F.every(f=>el('#detail').innerHTML.includes(f)))bad.push('More fields open');
+    Object.assign(n,{reminder:'2030-01-01',recur:'w',est:30});h=panel(n);if(!F.every(f=>h.includes(f)))bad.push('fields with a value');
+    const r=mk('Bell',{kind:'reminder'});attach(r,'root');h=panel(r);if(/More fields: [^<]*(Reminder|Repeat|Estimate)/.test(h)||!h.includes('data-f="recur"'))bad.push('reminder');detach(r);delete S.nodes[r.id]}
+  finally{S.prefs.detailFull=keep;ui.sel=null;detach(n);delete S.nodes[n.id]}
+  return bad.join('; ')});
+check('View Now and Soon: open only the way to the entries that count',()=>{const bad=[],all=allNodes().map(n=>[n,n.collapsed]);
+  const top=mk('Top'),mid=mk('Mid'),x=mk('X');attach(top,'root');attach(mid,top.id);attach(x,mid.id);
+  const t=(want,p,why)=>{Object.assign(x,{prio:0,status:'open',kind:'todo',deadline:'',reminder:'',end:'',collapsed:false},p);
+    const got=[false,true].map(s=>{openHot(s);if(top.collapsed!==mid.collapsed)bad.push(why+': way only half open');return+!top.collapsed}).join('');if(got!==want)bad.push(why+': '+got)};
+  try{t('00',{},'plain');t('11',{prio:4},'urgent');t('01',{prio:3},'high');t('00',{prio:2},'medium');
+    t('11',{deadline:addDays(0)+'T23:59'},'today');t('11',{deadline:addDays(-3)},'overdue');t('01',{deadline:addDays(1)},'tomorrow');t('00',{deadline:addDays(2)},'in two days');
+    t('00',{prio:4,status:'done'},'done');t('00',{prio:4,status:'later'},'later');
+    t('11',{kind:'reminder',reminder:addDays(0)+'T09:00'},'reminder today');t('00',{kind:'reminder',reminder:addDays(-1)},'reminder yesterday');t('11',{kind:'reminder',reminder:addDays(-1),end:addDays(1)},'event that runs today')}
+  finally{detach(top);[top,mid,x].forEach(n=>delete S.nodes[n.id]);all.forEach(([n,c])=>n.collapsed=c)}
+  return bad.join('; ')});
 // login repair (Store.heal) with fake server answers: [status, body] per path, in order
 const fakeNet=routes=>{const log=[];fetch=async p=>{log.push(p);const q=routes[p]||[];const [st,b]=q.length>1?q.shift():q[0]||[404,{}];return{status:st,ok:st<300,json:async()=>b}};return log};
 const asyncCheck=async(name,fn)=>{let why;try{why=await fn()}catch(e){why='error: '+e.message}check(name,()=>why)};

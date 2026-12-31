@@ -216,7 +216,7 @@ Press **?** in the app to see this list.
 | `Ctrl+K` | Command palette: every action, and jump to an entry |
 | `N` | Quick add window (on every page) |
 | `/` | Search |
-| `1` `2` `3` `4` | Tree / Today / Stats / Project |
+| `1` `2` `3` `0` | Tree / Today / Project / Stats |
 | `T` | Timer |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo (`Ctrl+Y` redoes too) |
 | `Esc` | Close a window or the panel, clear the search and selection |
@@ -359,6 +359,7 @@ Reminders are scheduled by the **program itself**, not by the browser page, so t
 - **Browser tab title:** shows the one most important thing, so you see it from any other tab: a running timer (`⏱ 12:34 · Write chapter 4`), a reminder that pops up, the number of overdue todos, or the next todo due today.
 - **Ongoing:** tick *Ongoing* in the detail panel of a place that is never finished, such as Inbox, Personal or Writing. The app then does not offer to mark it done when all its sub-items are done. An Inbox the app makes is ongoing from the start.
 - **Which project:** each row of these lists starts with a label of its project, with the project's icon and colour. A click on the label opens the Project page.
+- **View → Now / Soon:** collapses the tree and opens only the way to what matters. *Now*: overdue, due today or urgent. *Soon*: the same, plus due tomorrow or high priority. Reminders count on their day; closed and postponed entries do not count. It is not a filter: the other entries of an opened project show too.
 - **Search** with filters (open, done, blocked, overdue, ideas, todos, reminders, projects, later, today, tags, people) and **saved views**.
 - A command palette (Ctrl+K) for every action.
 
@@ -380,7 +381,7 @@ A project can have a list of **stages** (detail panel of the project → *More f
 
 ### The Project page
 
-The **Project** tab (key `4`, the label of a project in a list, or *Project page* in a project's detail panel) shows one project at a glance. The list at the top right picks the project; the app remembers the last one.
+The **Project** tab (key `3`, the label of a project in a list, or *Project page* in a project's detail panel) shows one project at a glance. The list at the top right picks the project; the app remembers the last one.
 
 - **Numbers:** done and total, the amount of today, what is left and until when, what each day needs to finish in time, and your speed with the day you will be done. The deadline is the project's own, else the last deadline of its open goals.
 - **Per day:** bars for the last 14 days. The app keeps the amount of each day from version 0.11 on, so the chart fills as you log progress.
@@ -479,7 +480,7 @@ The program starts the helper at the first AI click (a few seconds up to a minut
 ### Settings (⋯ → Settings)
 
 - **Theme**, **font**, **font size**, **row height** and **full page width** (use the whole window on wide screens). The font list only shows fonts that are installed on the computer that opens the page.
-- **Always show all fields in the detail panel** (off by default): when off, the panel shows only the fields that have a value, and a **More fields** button below the notes opens the rest (color, picture, after an event, in charge, location, depends on, time, URL, a project's stages and Discord webhook, links) for that entry. The URL and the webhook sit low in the panel, above *Links & attachments*, because they are set once and then left alone.
+- **Always show all fields in the detail panel** (off by default): when off, the panel shows only the fields that have a value, and a **More fields** button below the notes opens the rest (reminder, repeat, estimate, color, picture, after an event, in charge, location, depends on, time, URL, a project's stages and Discord webhook, links) for that entry. The URL and the webhook sit low in the panel, above *Links & attachments*, because they are set once and then left alone.
 - **Cheer me on** (on by default): a friendly message with a small picture when you start or finish something, when all sub-items of an entry are done, when everything due today is done, and when you reach a word or page goal.
 - **Notifications:** shows if desktop notifications are allowed, with a button to allow them.
 - **Tag icons** (behind *Show tag icons*): which tag shows which icon. Click an icon to choose another one; *Reset* restores the default list.
