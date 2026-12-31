@@ -939,6 +939,8 @@ function dupNode(id,pid,idx,top){const o=S.nodes[id],n=mk(top?o.name+' (copy)':o
   n.hist=[{s:n.status,at:now()}];attach(n,pid,idx);o.children.forEach(c=>S.nodes[c]&&dupNode(c,n.id,null,false));return n}
 function indent(id){const n=S.nodes[id],p=S.nodes[n.parent],i=p.children.indexOf(id);if(i<1)return;const prev=S.nodes[p.children[i-1]];mutate(()=>{moveNode(id,prev.id);prev.collapsed=false})}
 function outdent(id){const n=S.nodes[id],p=S.nodes[n.parent];if(!p||p.id==='root')return;mutate(()=>moveNode(id,p.parent,S.nodes[p.parent].children.indexOf(p.id)+1))}
+// to the top or the bottom of its list (same parent)
+function toEdge(id,end){const c=S.nodes[S.nodes[id].parent].children,i=c.indexOf(id),j=end?c.length-1:0;if(i!==j)reorder(id,j-i)}
 function reorder(id,d){const n=S.nodes[id],p=S.nodes[n.parent],i=p.children.indexOf(id),j=i+d;if(j<0||j>=p.children.length)return;mutate(()=>moveNode(id,p.id,j))}
 // one-time sort of the direct sub-items; Undo brings the old order back. Equal ones keep their order, entries without a date go last.
 const SORTS={name:(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}),prio:(a,b)=>b.prio-a.prio,
@@ -1816,7 +1818,7 @@ const KEYS=[['Anywhere',[['Ctrl+K','Command palette: every action, and jump to a
     ['Ctrl+Z / Ctrl+Shift+Z','Undo / redo (Ctrl+Y redoes too)'],['Esc','Close a window or the panel, clear the search and selection'],['?','This help']]],
   ['Moving in the tree',[['↑ / ↓','Previous / next entry'],['→','Expand, then go to the first sub-entry'],['←','Collapse, then go to the parent']]],
   ['Changing entries',[['Enter','New entry below'],['Insert','New sub-entry'],['F2 / Double-click','Rename'],['Space','Done / not done'],['Tab / Shift+Tab','Indent / outdent'],
-    ['Alt+↑ / Alt+↓','Move up / down'],['Delete','Move to the trash'],['Shift+F10 / Menu key','Actions menu (as right-click)']]],
+    ['Alt+↑ / Alt+↓','Move up / down'],['Alt+Home / Alt+End','Move to the top / bottom of its list'],['Delete','Move to the trash'],['Shift+F10 / Menu key','Actions menu (as right-click)']]],
   ['While renaming',[['Enter','Save (a new entry: save and start the next one)'],['Esc','Cancel']]],
   ['Notes',[['Alt+Enter','Edit the notes in a large window (Esc closes it)'],['[[','Pick an entry to link to']]],
   ['Quick add',[['N','Open the Quick add window, on every page'],['Enter','Add to the Inbox, or to the entry chosen in the window'],['↑ / ↓','Earlier entries'],['# / @','Pick a tag / person']]],
@@ -2513,6 +2515,7 @@ document.addEventListener('keydown',e=>{
   const go=j=>{if(!ids.length)return;ui.sel=ids[Math.max(0,Math.min(ids.length-1,j))];renderTree();renderDetail();$(`.node[data-id="${ui.sel}"]>.row`)?.scrollIntoView({block:'nearest'})};
   if(e.key==='ArrowDown'){e.preventDefault();if(e.altKey&&n)reorder(n.id,1);else go(i+1)}
   else if(e.key==='ArrowUp'){e.preventDefault();if(e.altKey&&n)reorder(n.id,-1);else go(i<0?0:i-1)}
+  else if((e.key==='Home'||e.key==='End')&&e.altKey&&n){e.preventDefault();toEdge(n.id,e.key==='End');$(`.node[data-id="${n.id}"]>.row`)?.scrollIntoView({block:'nearest'})}// some browsers open the home page with Alt+Home
   else if(e.key==='ArrowRight'&&n&&n.children.length){e.preventDefault();if(n.collapsed){n.collapsed=false;persist();renderTree()}else go(i+1)}
   else if(e.key==='ArrowLeft'&&n){e.preventDefault();if(n.children.length&&!n.collapsed){n.collapsed=true;persist();renderTree()}else if(n.parent!=='root')go(ids.indexOf(n.parent))}
   else if(e.key==='Tab'&&n){e.preventDefault();e.shiftKey?outdent(n.id):indent(n.id)}

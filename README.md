@@ -232,6 +232,7 @@ Press **?** in the app to see this list.
 | `Space` | Done / not done |
 | `Tab` / `Shift+Tab` | Indent / outdent |
 | `Alt+↑` / `Alt+↓` | Move up / down |
+| `Alt+Home` / `Alt+End` | Move to the top / bottom of its list (same parent) |
 | `Delete` | Move to the trash |
 | `Shift+F10` / Menu key | Actions menu (as right-click) |
 | **While renaming** | |

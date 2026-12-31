@@ -345,6 +345,11 @@ check('View Now and Soon: open only the way to the entries that count',()=>{cons
     t('11',{kind:'reminder',reminder:addDays(0)+'T09:00'},'reminder today');t('00',{kind:'reminder',reminder:addDays(-1)},'reminder yesterday');t('11',{kind:'reminder',reminder:addDays(-1),end:addDays(1)},'event that runs today')}
   finally{detach(top);[top,mid,x].forEach(n=>delete S.nodes[n.id]);all.forEach(([n,c])=>n.collapsed=c)}
   return bad.join('; ')});
+check('Alt+Home and Alt+End: to the top and the bottom of the same list',()=>{const bad=[],p=mk('List');attach(p,'root');const [a,b,c]=['a','b','c'].map(x=>{const n=mk(x);attach(n,p.id);return n});
+  const t=(id,end,want)=>{toEdge(id,end);const got=p.children.map(i=>S.nodes[i].name).join('');if(got!==want)bad.push(want+' expected, got '+got)};
+  try{t(b.id,true,'acb');t(c.id,false,'cab');t(c.id,false,'cab');t(b.id,true,'cab')}
+  finally{detach(p);[p,a,b,c].forEach(n=>delete S.nodes[n.id])}
+  return bad.join('; ')});
 // login repair (Store.heal) with fake server answers: [status, body] per path, in order
 const fakeNet=routes=>{const log=[];fetch=async p=>{log.push(p);const q=routes[p]||[];const [st,b]=q.length>1?q.shift():q[0]||[404,{}];return{status:st,ok:st<300,json:async()=>b}};return log};
 const asyncCheck=async(name,fn)=>{let why;try{why=await fn()}catch(e){why='error: '+e.message}check(name,()=>why)};
