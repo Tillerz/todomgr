@@ -350,6 +350,16 @@ check('Alt+Home and Alt+End: to the top and the bottom of the same list',()=>{co
   try{t(b.id,true,'acb');t(c.id,false,'cab');t(c.id,false,'cab');t(b.id,true,'cab')}
   finally{detach(p);[p,a,b,c].forEach(n=>delete S.nodes[n.id])}
   return bad.join('; ')});
+check('reminder pop-up: Dismiss all closes the listed ones, a later one stays',()=>{const bad=[],api=Store.api,keep=remQ,sent=[],N=['One','Two','Three'].map(x=>{const n=mk(x,{kind:'reminder'});attach(n,'root');return n});
+  const q=n=>({id:n.id,when:'now',at:now()-864e5,key:n.id+'|now'});
+  try{Store.api=(m,p,b)=>{sent.push(p+' '+b.id+' '+b.action);return Promise.resolve({})};
+    remQ=[q(N[0])];showRem();if(el('#modal').innerHTML.includes('Dismiss all'))bad.push('Dismiss all for one reminder');closeModal();
+    remQ=[q(N[0]),q(N[1])];showRem();const h=el('#modal').innerHTML;if(!h.includes('Dismiss all 2')||!h.includes('Two'))bad.push('list: '+text(h));
+    remQ.push(q(N[2]));dismissAll();
+    if(sent.join()!==[N[0],N[1]].map(n=>'/api/alerts/ack '+n.id+' ok').join())bad.push('sent '+sent.join());
+    if(modalKind||remQ.length!==1||remQ[0].id!==N[2].id)bad.push('left: '+JSON.stringify(remQ))}
+  finally{Store.api=api;remQ=keep;if(modalKind)closeModal();ackd.clear();N.forEach(n=>{detach(n);delete S.nodes[n.id]})}
+  return bad.join('; ')});
 // login repair (Store.heal) with fake server answers: [status, body] per path, in order
 const fakeNet=routes=>{const log=[];fetch=async p=>{log.push(p);const q=routes[p]||[];const [st,b]=q.length>1?q.shift():q[0]||[404,{}];return{status:st,ok:st<300,json:async()=>b}};return log};
 const asyncCheck=async(name,fn)=>{let why;try{why=await fn()}catch(e){why='error: '+e.message}check(name,()=>why)};

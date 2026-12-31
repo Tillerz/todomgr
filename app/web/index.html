@@ -302,6 +302,7 @@ body.notags .bd.tag,body.notags #tagbar{display:none}
 .seg button{padding:4px 10px;border-radius:6px;color:var(--muted);font-size:13px}
 .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:600}
 .stprio{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stprio select{flex:1 1 120px;max-width:220px}/* side by side, below each other in a narrow panel */
+.stprio .stepper.grow{flex:1 1 150px;max-width:320px}.stprio .stepper.grow input{flex:1}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}/* minmax: columns may shrink below their content */
 .field{display:flex;flex-direction:column;gap:3px}
 .field>span{font-size:12px;color:var(--muted)}
@@ -313,6 +314,7 @@ body.notags .bd.tag,body.notags #tagbar{display:none}
 .chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:5px}
 .chips .chip button{opacity:.55;line-height:1}
 .chips .chip button:hover{opacity:1}
+.remmore{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);text-align:left}.remmore .list{margin-top:8px;max-height:30vh;overflow:auto}
 .stepper{display:flex;gap:6px;align-items:center}
 .stepper input[type=number]{width:80px}
 .stepper input[type=text]{flex:1}
@@ -1161,9 +1163,9 @@ ${opt('Color',n.color,`<h4>Color</h4>
 <div class="swatches"><button class="sw none ${!n.color?'on':''}" data-act="color" data-v="" data-tip="No color"></button>${COLORS.map(c=>`<button class="sw ${n.color===c?'on':''}" style="--c:${c}" data-act="color" data-v="${c}" data-tip="Color the item's stripe"></button>`).join('')}</div>`)}
 <h4>Progress</h4>
 ${k.length?`<div class="bigbar"><i style="width:${Math.round(f*100)}%"></i></div><div style="margin-top:4px;color:var(--muted);font-size:12px">${k.filter(c=>c.status==='done').length} of ${k.length} sub-items done · derived from sub-items (${Math.round(f*100)}%)</div>`:
-`<div class="seg"><button data-act="pmode" data-v="percent" class="${n.prog.mode==='percent'?'on':''}" data-tip="0–100 %">Percent</button><button data-act="pmode" data-v="units" class="${n.prog.mode==='units'?'on':''}" data-tip="Count something: words written, images created, steps run…">Units</button></div>
-<div style="margin-top:8px">${n.prog.mode==='percent'?`<div class="stepper"><input type="range" data-f="pct" min="0" max="100" step="5" value="${n.prog.done}"><b id="pctv" style="width:44px;text-align:right">${n.prog.done}%</b></div>`:
-`<div class="stepper"><button class="btn" data-act="pstep" data-v="-1">−</button><input type="number" data-f="pdone" min="0" value="${n.prog.done}" data-tip="Done so far"><span>of</span><input type="number" data-f="ptotal" min="1" value="${n.prog.total}" data-tip="Target"><button class="btn" data-act="pstep" data-v="1">+</button></div><div class="stepper" style="margin-top:6px"><input type="text" data-f="punit" value="${esc(n.prog.unit)}" placeholder="unit: words, images, steps…"></div><div class="bigbar" style="margin-top:8px"><i style="width:${Math.round(f*100)}%"></i></div><div class="pace-slot">${pace(n)}</div>`}</div>`}
+`<div class="stprio"><div class="seg"><button data-act="pmode" data-v="percent" class="${n.prog.mode==='percent'?'on':''}" data-tip="0–100 %">Percent</button><button data-act="pmode" data-v="units" class="${n.prog.mode==='units'?'on':''}" data-tip="Count something: words written, images created, steps run…">Units</button></div>
+${n.prog.mode==='percent'?`<div class="stepper grow"><input type="range" data-f="pct" min="0" max="100" step="5" value="${n.prog.done}"><b id="pctv" style="width:44px;text-align:right">${n.prog.done}%</b></div></div>`:
+`<div class="stepper"><button class="btn" data-act="pstep" data-v="-1">−</button><input type="number" data-f="pdone" min="0" value="${n.prog.done}" data-tip="Done so far"><span>of</span><input type="number" data-f="ptotal" min="1" value="${n.prog.total}" data-tip="Target"><button class="btn" data-act="pstep" data-v="1">+</button></div><div class="stepper grow"><input type="text" data-f="punit" value="${esc(n.prog.unit)}" placeholder="unit: words, images, steps…"></div></div><div class="bigbar" style="margin-top:8px"><i style="width:${Math.round(f*100)}%"></i></div><div class="pace-slot">${pace(n)}</div>`}`}
 ${opt('Picture',n.pic,`<label class="field" style="margin-top:10px"><span>Picture <span class="bd" data-tip="A picture that grows with the progress, 0 to 100 %. Also shown on Today. A project counts the words of the word goals below it.">?</span></span><select data-f="pic">${[['','None'],...Object.entries(PICS).map(([k,v])=>[k,v[2]])].map(([v,l])=>`<option value="${v}" ${(n.pic||'')===v?'selected':''}>${l}</option>`).join('')}</select></label>`)}
 ${n.pic?`<div class="picbig">${picSVG(n,'l')}<small>${esc(picProg(n).txt)} · ${Math.round(picProg(n).f*100)}%</small></div>`:''}
 <h4>Dates</h4>
@@ -1748,7 +1750,7 @@ function nextOcc(s,r){const d=pd(s),m=RE_RECUR.exec(r||'');if(!d||!m)return s;
   const n=+(m[1]||1);if(m[2]==='d')d.setDate(d.getDate()+n);else if(m[2]==='w')d.setDate(d.getDate()+7*n);else{// months and years stay in their month: a day it does not have (the 31st, 29 February) becomes its last day
     const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+(m[2]==='m'?n:12*n));d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}
   return out(d)}
-let remQ=[];const ackd=new Set();
+let remQ=[],remShown=[];const ackd=new Set();
 /* The server's scheduler marks an entry with alert={when,at}; every open window shows it until somebody dismisses or snoozes it. */
 function syncAlerts(){const have=new Set();
   allNodes().forEach(n=>{const a=n.alert;if(!a||n.trashed)return;const key=n.id+'|'+a.when+'|'+a.at;have.add(key);
@@ -1760,10 +1762,15 @@ function showRem(){const it=remQ[0],n=it&&S.nodes[it.id];if(!n||inTrash(n)){remQ
   const mins=Math.round((it.at-now())/60000),d=new Date(it.at),u=openUrl(n);
   const late=it.when==='now'&&now()-it.at>120000,head=it.when==='soon'?`Starts in ${mins>=60?Math.round(mins/6)/10+' h':Math.max(1,mins)+' min'}`:late?'Missed reminder':it.when==='snoozed'?'Snoozed reminder':it.when==='task'?'Task reminder':'It is time';
   notify(n.name,head);beep();
+  remShown=remQ.filter(q=>S.nodes[q.id]&&!inTrash(S.nodes[q.id]));// Dismiss all takes only what the window lists, not what comes later
   openModal(`<div style="text-align:center"><div style="color:var(--warn)">${ic('bell',40)}</div><h3 style="margin:.4em 0 .1em">${esc(n.name)}</h3>
-  <p style="color:var(--muted);margin:0 0 4px"><b>${head}</b> · ${esc(fmtWhen(dayKey(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())))}${remQ.length>1?` · ${remQ.length-1} more`:''}</p>
+  <p style="color:var(--muted);margin:0 0 4px"><b>${head}</b> · ${esc(fmtWhen(dayKey(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())))}</p>
   ${n.location?`<p style="margin:2px 0">${ic('pin',13)} ${esc(n.location)}</p>`:''}
-  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">${n.kind!=='reminder'?'<button class="btn pri" data-rm="show">Show</button>':''}${u?`<a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener">Open link</a>`:''}<button class="btn" data-rm="snooze">Snooze 10 min</button><button class="btn${u?'':' pri'}" data-rm="ok">Dismiss</button></div></div>`,{cls:'center',kind:'remind'})}
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">${n.kind!=='reminder'?'<button class="btn pri" data-rm="show">Show</button>':''}${u?`<a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener">Open link</a>`:''}<button class="btn" data-rm="snooze">Snooze 10 min</button><button class="btn${u?'':' pri'}" data-rm="ok">Dismiss</button></div>
+  ${remShown.length>1?`<div class="remmore"><div class="row-between"><b>${remShown.length-1} more waiting</b><button class="btn" data-rm="all" data-tip="Dismiss this reminder and all that are listed here">Dismiss all ${remShown.length}</button></div><div class="list">${remShown.slice(1).map(q=>`<div class="li"><span class="t">${esc(S.nodes[q.id].name)}</span><small style="color:var(--muted)">${esc(fmtFull(q.at))}</small></div>`).join('')}</div></div>`:''}</div>`,{cls:'center',kind:'remind'})}
+function dismissAll(){const L=remShown.filter(q=>remQ.includes(q));L.forEach(q=>ackd.add(q.key));
+  remQ=remQ.filter((q,i)=>!i||!L.includes(q));closeModal();// closeModal takes the first one off
+  return Promise.all(L.map(q=>Store.api('POST','/api/alerts/ack',{id:q.id,action:'ok'}))).then(()=>toast(`${L.length} reminders dismissed`)).catch(err=>toast('Could not dismiss: '+err.message))}
 function remSec(n){const lead=(+n.lead||0),l=LEADS.find(x=>x[0]===lead);
   return`<h4>When</h4><div class="grid2"><div class="field"><span>Date & time</span>${dtFields('reminder',n.reminder)}</div><div class="field"><span data-tip="Optional: for events that last a while or several days. The pop-up stays at the start.">Ends (optional) <button class="chip" data-act="end1h" data-tip="Set the end to one hour after the start (same day for an all-day date)">+1h</button></span>${dtFields('end',n.end)}</div></div>
 <label class="chk-row" data-tip="On: an event with an end counts as busy time in Today's day plan. Off: for events that run in the background, such as a month-long writing challenge. Calendars call this busy / free."><input type="checkbox" data-f="busy" ${n.free?'':'checked'}> Blocks time in the day plan</label>
@@ -2408,7 +2415,7 @@ $('#btnTheme').onclick=toggleTheme;$('#btnMenu').innerHTML=ic('menu');$('#ico-se
 const MENU=[['Settings…',showSettings],['Command palette…',()=>openPalette()],['Light / dark mode',()=>toggleTheme()],['Export JSON backup',exportJSON],['Export Markdown outline',exportMD],['Export CSV (spreadsheet)',()=>exportFile('/api/export.csv')],['Export calendar (.ics)',()=>exportFile('/api/export.ics?closed=0')],['Import JSON…',()=>$('#file').click()],['Import CSV / calendar…',()=>$('#file2').click()],['Trash',showTrash],['Keyboard shortcuts',showHelp]];
 $('#btnMenu').onclick=()=>openModal(`<div class="list">${MENU.map(([l],i)=>`<button class="btn" data-m="${i}" style="text-align:left">${l}</button>`).join('')}</div><div style="margin-top:10px;color:var(--muted);font-size:12px;text-align:center">${APP.name} ${APP.version}</div>`,{cls:'pop-right',kind:'menu'});
 $('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&modalKind==='menu'){const f=MENU[+b.dataset.m][1];closeModal();f()}});
-$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b||modalKind!=='remind')return;const it=remQ[0],a=b.dataset.rm;
+$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b||modalKind!=='remind')return;const it=remQ[0],a=b.dataset.rm;if(a==='all'){dismissAll();return}
   if(it){ackd.add(it.key);
     Store.api('POST','/api/alerts/ack',{id:it.id,action:a==='snooze'?'snooze':'ok'}).then(()=>{if(a==='snooze')toast('Snoozed for 10 minutes')}).catch(err=>toast('Could not dismiss: '+err.message));
     if(a==='show')reveal(it.id)}

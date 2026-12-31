@@ -341,7 +341,7 @@ Reminders are scheduled by the **program itself**, not by the browser page, so t
 - A **reminder entry** has a date and time, and pops up *at the time*, plus (if you want) an early warning 1 day / 2 h / 1 h / 45 / 30 / 15 / 10 / 5 minutes before. A recurring reminder then moves on to its next occurrence by itself; a one-off one stays in the tree as "passed".
 - **Events with an end:** give a reminder an optional *Ends* time, for a stream from 19:00 to 21:00 or a convention over three days. The tree shows "Sat 19:00–21:00" or "5–7 Dec", Today lists the event on every day it runs, and the pop-up stays at the start. Moving the start moves the end along. The **+1h** button next to *Ends* sets the end to one hour after the start.
 - A normal todo, idea or project can also have a **reminder time** and pops up once.
-- A pop-up offers *Open link*, *Snooze 10 min* and *Dismiss* (and *Show* for tasks). If the program was off or no window was open, the pop-up waits and appears as **Missed reminder** the next time you open the page.
+- A pop-up offers *Open link*, *Snooze 10 min* and *Dismiss* (and *Show* for tasks). If the program was off or no window was open, the pop-up waits and appears as **Missed reminder** the next time you open the page. When several wait, the pop-up lists them, and *Dismiss all* closes them together.
 - When several windows are open, dismissing in one dismisses it everywhere.
 - Optionally the browser shows a desktop notification (Settings → Notifications) and plays a sound.
 - A reminder inside a project that has a Discord webhook can also be **posted to Discord** at its time – even when no window is open (switch in the reminder's panel).
