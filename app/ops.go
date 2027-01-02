@@ -109,6 +109,14 @@ func (t *Tx) applyFields(n Node, f map[string]any, creating bool) error {
 	if startAfterDeadline(n.S("start"), n.S("deadline")) {
 		return errors.New("the start must not be after the deadline")
 	}
+	if dl := n.S("deadline"); dl != "" && n.S("kind") == "reminder" { // a reminder has a date, not a deadline
+		if _, given := f["reminder"]; !given {
+			if err := t.setField(n, "reminder", dl, creating); err != nil {
+				return fmt.Errorf("deadline: %w", err)
+			}
+		}
+		n["deadline"] = ""
+	}
 	if n.S("kind") == "reminder" && (n.S("reminder") != oldRem || n.S("end") != oldEnd) {
 		t.afterFollow(n, oldRem)
 	}
@@ -444,6 +452,11 @@ func (t *Tx) setKind(n Node, kind string) {
 		delete(n, "after")
 		if _, ok := n["lead"]; !ok {
 			n["lead"] = 15.0
+		}
+		if start, ok := parseWhen(n.S("reminder"), t.loc); ok && n.S("end") != "" { // an old end, from when it was an event before
+			if e, ok := endAt(n.S("end"), t.loc); !ok || e.Before(start) {
+				n["end"] = ""
+			}
 		}
 	}
 }

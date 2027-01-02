@@ -123,10 +123,30 @@ func parseDB(data []byte) (*DB, []map[string]any, bool, error) {
 		db.Prefs = map[string]any{}
 	}
 	db.Schema, db.App = schemaVersion, Version
+	fixReminderDeadlines(db, time.Now())
 	if err := validateDB(db); err != nil {
 		return nil, nil, false, fmt.Errorf("integrity check failed: %w", err)
 	}
 	return db, act, migrated, nil
+}
+
+// fixReminderDeadlines repairs reminders that kept the deadline of the todo they were before (up to 0.13.0, the
+// type buttons of the detail panel left it there, where nobody could see or change it): it becomes the date of
+// the reminder if there is none. A one-time date that is over does not pop up any more.
+func fixReminderDeadlines(db *DB, now time.Time) {
+	for _, n := range db.Nodes {
+		dl := n.S("deadline")
+		if dl == "" || n.S("kind") != "reminder" {
+			continue
+		}
+		if n.S("reminder") == "" {
+			n["reminder"] = dl
+			if at, ok := remindAt(dl, time.Local); ok && at.Before(now) && n.S("recur") == "" {
+				n["atDone"] = dl
+			}
+		}
+		n["deadline"] = ""
+	}
 }
 
 func emptyDB() *DB {

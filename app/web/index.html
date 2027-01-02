@@ -1299,7 +1299,7 @@ function onDetailClick(e){const b=e.target.closest('[data-act]');if(!b)return;co
     case'more':ui.more=!ui.more;renderDetail();break;
     case'projpage':openProject(n.id);break;
     case'notesmax':toggleNotesMax();break;
-    case'kind':if(n.kind!==v)m(()=>{n.kind=v;if(v==='reminder'){if(!n.reminder)n.reminder=defaultRemTime();if(n.lead==null)n.lead=15}if(!KS[v].includes(n.status)){n.status=KS[v][0];n.hist.push({s:n.status,at:now()})}});break;
+    case'kind':if(n.kind!==v)m(()=>setKind(n,v));break;
     case'promote':m(()=>{n.kind='todo';n.status='open';n.hist.push({s:'open',at:now()});log('status',n.id,{s:'open'})});toast('Promoted to todo');break;
     case'prio':m(()=>n.prio=+v);break;case'color':m(()=>n.color=v);break;
     case'pmode':if(n.prog.mode!==v)m(()=>{if(v==='units'){n.prog.total=10;n.prog.done=Math.round(n.prog.done/10)}else{n.prog.done=Math.round(n.prog.done/n.prog.total*100);n.prog.total=100}n.prog.mode=v});break;
@@ -2108,7 +2108,7 @@ function applyPrefs(){const r=document.documentElement.style;r.setProperty('--ro
 function setDetailW(w){S.prefs.detailW=Math.round(Math.max(300,Math.min(innerWidth*.7,760,w)));applyPrefs()}
 // View → Now: overdue, due today or urgent. Soon: also tomorrow and high priority. Reminders and events count on their days.
 function isHot(n,soon){if(isClosed(n)||n.status==='later'||waits(n))return false;const t=addDays(0),end=addDays(soon?1:0),r=n.reminder.slice(0,10);
-  return n.prio>=(soon?3:4)||!!n.deadline&&n.deadline.slice(0,10)<=end||!!r&&r<=end&&(n.end||r).slice(0,10)>=t}
+  return n.prio>=(soon?3:4)||!!n.deadline&&n.deadline.slice(0,10)<=end||!!r&&r<=end&&(n.kind==='reminder'&&n.end||r).slice(0,10)>=t}
 // collapses the tree and opens only the way to those entries
 function openHot(soon){const L=allNodes().filter(n=>isHot(n,soon));Object.values(S.nodes).forEach(n=>{if(n.id!=='root'&&n.children.length)n.collapsed=true});
   L.forEach(n=>{for(let x=S.nodes[n.parent];x&&x.id!=='root';x=S.nodes[x.parent])x.collapsed=false});persist();renderTree();
@@ -2573,7 +2573,8 @@ window.addEventListener('resize',closeCtx);window.addEventListener('blur',closeC
 
 function setKind(n,v){if(n.kind===v)return;n.kind=v;if(!KS[v].includes(n.status)){n.status=KS[v][0];n.hist.push({s:n.status,at:now()})}
   // an event has a start, not a deadline: the deadline becomes the start if there is none
-  if(v==='reminder'){if(!n.reminder)n.reminder=n.deadline||defaultRemTime();n.deadline='';delete n.after;if(n.lead==null)n.lead=15}touch(n)}
+  if(v==='reminder'){if(!n.reminder)n.reminder=n.deadline||defaultRemTime();n.deadline='';delete n.after;if(n.lead==null)n.lead=15;
+    if(n.end&&!(evEnd(n)>=pd(n.reminder)))n.end=''}touch(n)}// an old end, from when it was an event before
 function setBelow(id,c){const walk=n=>{if(n.children.length)n.collapsed=c;n.children.forEach(k=>S.nodes[k]&&walk(S.nodes[k]))};walk(S.nodes[id]);persist();renderTree()}
 function setColor(N,c){mutate(()=>N.forEach(n=>{n.color=c;touch(n)}),{panel:true})}
 function addTag(N,t){t=(t||'').trim().replace(/^#/,'');if(!t)return;mutate(()=>N.forEach(n=>{if(!n.tags.includes(t)){n.tags.push(t);touch(n)}}),{panel:true})}

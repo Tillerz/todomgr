@@ -982,7 +982,7 @@ func parseCSVImport(data []byte, loc *time.Location, now time.Time) (impResult, 
 			it.note("Time tracked before the import: %s min", get("tracked"))
 		}
 		if v := get("deadline"); v != "" {
-			if w, ok := csvWhen(v, loc); ok {
+			if w, ok := csvWhen(v, loc); ok && (kind != "reminder" || get("reminder") == "") { // a reminder has one date
 				it.f["deadline"] = w
 			} else {
 				it.note("Due: %s", v)

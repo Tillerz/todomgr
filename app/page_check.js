@@ -360,6 +360,12 @@ check('reminder pop-up: Dismiss all closes the listed ones, a later one stays',(
     if(modalKind||remQ.length!==1||remQ[0].id!==N[2].id)bad.push('left: '+JSON.stringify(remQ))}
   finally{Store.api=api;remQ=keep;if(modalKind)closeModal();ackd.clear();N.forEach(n=>{detach(n);delete S.nodes[n.id]})}
   return bad.join('; ')});
+check('type change to a reminder: the deadline becomes the date, no hidden deadline or old end stays',()=>{const bad=[],n=mk('Parcel',{deadline:'2040-01-31'});attach(n,'root');
+  try{setKind(n,'reminder');if(n.reminder!=='2040-01-31'||n.deadline)bad.push('moved: '+n.reminder+' / '+n.deadline);
+    n.end='2040-02-01';setKind(n,'todo');n.reminder='';n.deadline='2041-01-01';setKind(n,'reminder');if(n.end||n.reminder!=='2041-01-01')bad.push('old end: '+n.end);
+    if(!${script.includes("case'kind':if(n.kind!==v)m(()=>setKind(n,v))")})bad.push('the type buttons of the panel do not use setKind')}
+  finally{detach(n);delete S.nodes[n.id]}
+  return bad.join('; ')});
 // login repair (Store.heal) with fake server answers: [status, body] per path, in order
 const fakeNet=routes=>{const log=[];fetch=async p=>{log.push(p);const q=routes[p]||[];const [st,b]=q.length>1?q.shift():q[0]||[404,{}];return{status:st,ok:st<300,json:async()=>b}};return log};
 const asyncCheck=async(name,fn)=>{let why;try{why=await fn()}catch(e){why='error: '+e.message}check(name,()=>why)};
